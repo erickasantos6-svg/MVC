@@ -1,4 +1,5 @@
 const alunoModel = require('../models/aluno.model');
+const bcrypt = require('bcryptjs');
 
 const listarAlunos = async (req, res) => {
     try {
@@ -25,8 +26,25 @@ const buscarAlunoPorId = async (req, res) => {
 
 const criarAluno = async (req, res) => {
     try {
-        const novoAluno = await alunoModel.criar(req.body);
-        res.status(201).json(novoAluno);
+        const { nome, idade, email, senha, telefone, cursoId } = req.body;
+
+        // 1. Gera o hash seguro com 10 rodadas de salt
+        const senhaHash = await bcrypt.hash(senha, 10);
+
+        // 2. Salva o hash no MySQL (nunca a senha pura)
+        const novoAluno = await alunoModel.criar({
+            nome,
+            idade,
+            email,
+            senha: senhaHash,
+            telefone,
+            cursoId
+        });
+
+        // 3. Remove o hash antes de devolver o JSON (LGPD)
+        const { senha: _, ...alunoSemSenha } = novoAluno;
+
+        res.status(201).json(alunoSemSenha);
     } catch (erro) {
         if (erro.code === 'P2002') {
             return res.status(400).json({ erro: "Este e-mail já está cadastrado no banco!" });
@@ -40,8 +58,22 @@ const criarAluno = async (req, res) => {
 
 const atualizarAluno = async (req, res) => {
     try {
-        const alunoAtualizado = await alunoModel.atualizar(Number(req.params.id), req.body);
-        res.status(200).json(alunoAtualizado);
+        const { nome, idade, email, senha, telefone, cursoId } = req.body;
+
+        const senhaHash = await bcrypt.hash(senha, 10);
+
+        const alunoAtualizado = await alunoModel.atualizar(Number(req.params.id), {
+            nome,
+            idade,
+            email,
+            senha: senhaHash,
+            telefone,
+            cursoId
+        });
+
+        const { senha: _, ...alunoSemSenha } = alunoAtualizado;
+
+        res.status(200).json(alunoSemSenha);
     } catch (erro) {
         if (erro.code === 'P2025') {
             return res.status(404).json({ erro: "Aluno não encontrado" });
@@ -68,4 +100,27 @@ const deletarAluno = async (req, res) => {
     }
 };
 
-module.exports = { listarAlunos, buscarAlunoPorId, criarAluno, atualizarAluno, deletarAluno };
+const verificarLogin = async (req, res) => {
+    try {
+        const { email, senha } = req.body;
+
+        const aluno = await alunoModel.buscarPorEmail(email);
+
+        if (!aluno) {
+            return res.status(401).json({ erro: "E-mail ou senha inválidos." });
+        }
+
+        // Compara a senha em texto puro com o hash salvo no MySQL
+        const senhaValida = await bcrypt.compare(senha, aluno.senha);
+
+        if (!senhaValida) {
+            return res.status(401).json({ erro: "E-mail ou senha inválidos." });
+        }
+
+        res.status(200).json({ mensagem: `Login autorizado! Bem-vindo(a), ${aluno.nome}.` });
+    } catch (erro) {
+        res.status(500).json({ erro: "Erro interno ao verificar login." });
+    }
+};
+
+module.exports = { listarAlunos, buscarAlunoPorId, criarAluno, atualizarAluno, deletarAluno, verificarLogin};
