@@ -1,5 +1,4 @@
-// Middleware de validação
-const validarDados = (schema) => (req, res, next) => {
+const validar = (schema) => (req, res, next) => {
     const resultado = schema.safeParse(req.body);
 
     if (!resultado.success) {
@@ -9,10 +8,12 @@ const validarDados = (schema) => (req, res, next) => {
         }));
 
         return res.status(400).json({
-            erro: "Falha na validação dos dados",
+            erro: "Dados inválidos enviados na requisição",
             detalhes: errosAmigaveis
         });
     }
 
     next();
 };
+
+module.exports = validar;
