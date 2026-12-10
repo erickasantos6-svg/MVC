@@ -7,7 +7,8 @@ const {
     buscarAlunoPorId,
     criarAluno,
     atualizarAluno,
-    deletarAluno
+    deletarAluno,
+    verificarLogin
 } = require('../controllers/aluno.controller');
 
 router.get('/', listarAlunos);
@@ -15,5 +16,6 @@ router.get('/:id', buscarAlunoPorId);
 router.post('/', validar(alunoSchema), criarAluno);
 router.put('/:id', validar(alunoSchema), atualizarAluno);
 router.delete('/:id', deletarAluno);
+router.post('/login', verificarLogin);
 
 module.exports = router;
