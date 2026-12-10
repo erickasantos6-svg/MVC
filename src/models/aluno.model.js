@@ -2,14 +2,16 @@ const prisma = require('../config/prisma');
 
 const listar = () => {
     return prisma.aluno.findMany({
-        include: { curso: true }
+        include: { curso: true },
+        omit: { senha: true }
     });
 };
 
 const buscarPorId = (id) => {
     return prisma.aluno.findUnique({
         where: { id },
-        include: { curso: true }
+        include: { curso: true },
+        omit: { senha: true }
     });
 };
 
@@ -33,5 +35,10 @@ const deletar = (id) => {
         where: { id }
     });
 };
+const buscarPorEmail = (email) => {
+    return prisma.aluno.findUnique({
+        where: { email }
+    });
+};
 
-module.exports = { listar, buscarPorId, criar, atualizar, deletar };
+module.exports = { listar, buscarPorId, buscarPorEmail, criar, atualizar, deletar };
