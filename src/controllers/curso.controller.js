@@ -14,6 +14,7 @@ const criarCurso = async (req, res) => {
         const novoCurso = await cursoModel.criar(req.body);
         res.status(201).json(novoCurso);
     } catch (erro) {
+        console.log(erro);
         if (erro.code === 'P2002') {
             return res.status(400).json({ erro: "Este curso já existe!" });
         }
